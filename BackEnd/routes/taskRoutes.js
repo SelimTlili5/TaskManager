@@ -1,35 +1,93 @@
 const express = require("express");
 const router = express.Router();
+
 const Task = require("../models/Task");
+const authMiddleware = require("../middleware/authMiddleware");
 
-// Récupérer les tâches
-router.get("/", async (req, res) => {
-  const tasks = await Task.find();
-  res.json(tasks);
-});
+// Toutes les routes suivantes sont protégées
+router.use(authMiddleware);
 
-// Ajouter une tâche
+// CREATE : ajouter une tâche
 router.post("/", async (req, res) => {
-  const task = await Task.create({
-    title: req.body.title
-  });
-  res.status(201).json(task);
+  try {
+    const task = await Task.create({
+      title: req.body.title,
+      user: req.user.id
+    });
+
+    res.status(201).json(task);
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
-// Modifier une tâche
+// READ : afficher les tâches de l'utilisateur connecté
+router.get("/", async (req, res) => {
+  try {
+    const tasks = await Task.find({
+      user: req.user.id
+    });
+
+    res.json(tasks);
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// UPDATE : modifier une tâche
 router.put("/:id", async (req, res) => {
-  const task = await Task.findByIdAndUpdate(
-    req.params.id,
-    req.body,
-    { new: true }
-  );
-  res.json(task);
+  try {
+    const task = await Task.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        user: req.user.id
+      },
+      {
+        title: req.body.title,
+        completed: req.body.completed
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    if (!task) {
+      return res.status(404).json({
+        message: "Tâche introuvable"
+      });
+    }
+
+    res.json(task);
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
-// Supprimer une tâche
+// DELETE : supprimer une tâche
 router.delete("/:id", async (req, res) => {
-  await Task.findByIdAndDelete(req.params.id);
-  res.json({ message: "Tâche supprimée" });
+  try {
+    const task = await Task.findOneAndDelete({
+      _id: req.params.id,
+      user: req.user.id
+    });
+
+    if (!task) {
+      return res.status(404).json({
+        message: "Tâche introuvable"
+      });
+    }
+
+    res.json({
+      message: "Tâche supprimée avec succès"
+    });
+
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 });
 
 module.exports = router;
