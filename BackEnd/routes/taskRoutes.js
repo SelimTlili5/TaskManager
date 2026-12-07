@@ -6,7 +6,6 @@ const authMiddleware = require("../middleware/authMiddleware");
 
 // Toutes les routes suivantes sont protégées
 router.use(authMiddleware);
-
 // CREATE : ajouter une tâche
 router.post("/", async (req, res) => {
   try {
