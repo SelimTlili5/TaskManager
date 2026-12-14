@@ -63,9 +63,13 @@ function App() {
 
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
+  const [taskTags, setTaskTags] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [tagFilter, setTagFilter] = useState("");
 
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
+  const [editingTags, setEditingTags] = useState("");
 
   const [filter, setFilter] = useState("all");
 
@@ -191,6 +195,7 @@ function App() {
     try {
       const response = await api.post("/tasks", {
         title: cleanTitle,
+        tags: taskTags.split(",").map((tag) => tag.trim()).filter(Boolean),
       });
 
       setTasks((current) => [
@@ -199,6 +204,7 @@ function App() {
       ]);
 
       setTitle("");
+      setTaskTags("");
       setNotice("Tâche ajoutée.");
     } catch (error) {
       if (error.response?.status === 401) {
@@ -262,6 +268,7 @@ function App() {
   const startEdit = (task) => {
     setEditingId(task._id);
     setEditingTitle(task.title);
+    setEditingTags((task.tags || []).join(", "));
   };
 
   // SAVE EDIT
@@ -277,6 +284,7 @@ function App() {
         `/tasks/${task._id}`,
         {
           title: cleanTitle,
+          tags: editingTags.split(",").map((tag) => tag.trim()).filter(Boolean),
           completed: task.completed,
         }
       );
@@ -289,6 +297,7 @@ function App() {
 
       setEditingId(null);
       setEditingTitle("");
+      setEditingTags("");
 
       setNotice("Tâche modifiée.");
     } catch (error) {
@@ -301,14 +310,23 @@ function App() {
   };
 
   // FILTER TASKS
-  const filteredTasks = useMemo(() => {
-    return tasks.filter((task) => {
-      if (filter === "active") return !task.completed;
-      if (filter === "completed") return task.completed;
+  const availableTags = useMemo(
+    () => [...new Set(tasks.flatMap((task) => task.tags || []))].sort((a, b) => a.localeCompare(b)),
+    [tasks]
+  );
 
-      return true;
+  const filteredTasks = useMemo(() => {
+    const normalizedSearch = searchQuery.trim().toLocaleLowerCase();
+    return tasks.filter((task) => {
+      const matchesStatus =
+        filter === "active" ? !task.completed :
+        filter === "completed" ? task.completed : true;
+      const matchesTitle = !normalizedSearch ||
+        task.title.toLocaleLowerCase().includes(normalizedSearch);
+      const matchesTag = !tagFilter || (task.tags || []).includes(tagFilter);
+      return matchesStatus && matchesTitle && matchesTag;
     });
-  }, [tasks, filter]);
+  }, [tasks, filter, searchQuery, tagFilter]);
 
   const completedCount = tasks.filter(
     (task) => task.completed
@@ -704,6 +722,15 @@ function App() {
               required
             />
 
+            <input
+              type="text"
+              className="tag-entry"
+              placeholder="Tags (ex. Work, Urgent)"
+              value={taskTags}
+              onChange={(event) => setTaskTags(event.target.value)}
+              aria-label="Tags de la tâche, séparés par des virgules"
+            />
+
             <button
               type="submit"
               className="primary-btn"
@@ -713,6 +740,26 @@ function App() {
               <span>→</span>
             </button>
           </form>
+
+          <div className="task-search-row">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Rechercher une tâche par titre..."
+              aria-label="Rechercher une tâche par titre"
+            />
+            <select
+              value={tagFilter}
+              onChange={(event) => setTagFilter(event.target.value)}
+              aria-label="Filtrer par tag"
+            >
+              <option value="">Tous les tags</option>
+              {availableTags.map((tag) => (
+                <option value={tag} key={tag}>{tag}</option>
+              ))}
+            </select>
+          </div>
 
           <div className="filter-row">
             <span>VOTRE LISTE</span>
@@ -793,6 +840,13 @@ function App() {
                         required
                       />
 
+                      <input
+                        value={editingTags}
+                        onChange={(event) => setEditingTags(event.target.value)}
+                        placeholder="Tags séparés par des virgules"
+                        aria-label="Modifier les tags"
+                      />
+
                       <button className="save-edit" type="submit">
                         Enregistrer
                       </button>
@@ -815,6 +869,13 @@ function App() {
                             ? "Tâche terminée"
                             : "En attente"}
                         </span>
+                        {(task.tags || []).length > 0 && (
+                          <div className="task-tags">
+                            {task.tags.map((tag) => (
+                              <span className="tag-chip" key={tag}>{tag}</span>
+                            ))}
+                          </div>
+                        )}
                       </div>
 
                       <div className="task-actions">

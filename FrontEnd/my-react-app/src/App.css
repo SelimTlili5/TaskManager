@@ -1022,3 +1022,88 @@
     flex-basis: 100%;
   }
 }
+
+/* FORMULAIRE ET TAGS */
+
+.add-task-form {
+  flex-wrap: wrap;
+}
+
+.add-task-form .tag-entry {
+  flex-basis: 100%;
+  width: 100%;
+  border-top: 1px solid #f0eff5;
+  padding: 10px 4px 5px;
+  font-size: 11px;
+}
+
+/* BARRE DE RECHERCHE */
+
+.task-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  gap: 10px;
+  margin: 0 0 17px;
+}
+
+.task-search-row input,
+.task-search-row select {
+  min-width: 0;
+  height: 40px;
+  border: 1px solid #eae9f1;
+  border-radius: 9px;
+  padding: 0 12px;
+  outline: none;
+  color: var(--ink);
+  background: #fff;
+  font-size: 11px;
+}
+
+.task-search-row input:focus,
+.task-search-row select:focus {
+  border-color: #9b92ec;
+  box-shadow: 0 0 0 3px #7164d817;
+}
+
+/* AFFICHAGE DES TAGS */
+
+.task-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 20px;
+  padding: 4px 8px;
+  background: #f0efff;
+  color: #6257c6;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+/* FORMULAIRE DE MODIFICATION */
+
+.edit-form {
+  flex-wrap: wrap;
+}
+
+.edit-form input:nth-of-type(2) {
+  flex-basis: 100%;
+  height: 34px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 620px) {
+  .task-search-row {
+    grid-template-columns: 1fr;
+  }
+
+  .add-task-form .tag-entry {
+    flex-basis: 100%;
+  }
+}

@@ -3,7 +3,17 @@ const mongoose = require("mongoose");
 const taskSchema = new mongoose.Schema({
   title: {
     type: String,
-    required: true
+    required: true,
+    trim: true
+  },
+
+  // Plusieurs tags pour une même tâche
+  tags: {
+    type: [{
+      type: String,
+      trim: true
+    }],
+    default: []
   },
 
   completed: {
