@@ -1107,3 +1107,9 @@
     flex-basis: 100%;
   }
 }
+
+.brand-logo {
+  width: 175px;
+  height: auto;
+  object-fit: contain;
+}

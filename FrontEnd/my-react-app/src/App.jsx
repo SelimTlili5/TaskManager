@@ -528,12 +528,14 @@ function App() {
   return (
     <main className="app-shell">
 
-      <aside className="sidebar">
-
-        <a className="brand" href="#top">
-          <span className="brand-mark">✓</span>
-          TaskFlow
-        </a>
+        <section className="auth-visual">
+        <div className="brand">
+          <img
+            className="brand-logo"
+            src="/LogoOrendaJE.webp"
+            alt="Orenda Junior Entreprise"
+          />
+        </div>
 
         <div className="side-label">
           ESPACE DE TRAVAIL
