@@ -26,8 +26,7 @@ const storage = multer.diskStorage({
     const extension = allowedMimeTypes[file.mimetype];
 
     const filename =
-      Date.now() +
-      "-" +
+      Date.now() + "-" +
       crypto.randomBytes(16).toString("hex") +
       extension;
 
@@ -38,7 +37,7 @@ const storage = multer.diskStorage({
 const fileFilter = (req, file, cb) => {
   if (!allowedMimeTypes[file.mimetype]) {
     return cb(
-      new Error("Format non autorisé. Images et PDF uniquement.")
+      new Error("Format non autorisé : images et PDF uniquement")
     );
   }
 
