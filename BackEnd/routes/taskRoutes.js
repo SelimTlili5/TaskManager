@@ -6,7 +6,7 @@ const path = require("path");
 const mongoose = require("mongoose");
 
 const Task = require("../models/Task");
-const upload = require("../middleware/uploads");
+const upload = require("../middleware/upload");
 const authMiddleware = require("../middleware/authMiddleware");
 
 const uploadDir = path.join(__dirname, "../uploads");
