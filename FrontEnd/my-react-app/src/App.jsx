@@ -37,6 +37,17 @@ function getErrorMessage(error) {
   return error.response.data?.message || "Une erreur est survenue. Réessayez.";
 }
 
+
+async function uploadTaskFiles(taskId, files) {
+  if (!files || files.length === 0) return null;
+  const formData = new FormData();
+  Array.from(files).forEach((file) => formData.append("attachments", file));
+  const response = await api.post(`/tasks/${taskId}/attachments`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+}
+
 function App() {
   const [token, setToken] = useState(() =>
     localStorage.getItem(TOKEN_KEY)
@@ -64,6 +75,8 @@ function App() {
   const [tasks, setTasks] = useState([]);
   const [title, setTitle] = useState("");
   const [taskTags, setTaskTags] = useState("");
+  const [taskFiles, setTaskFiles] = useState([]);
+  const [editingFiles, setEditingFiles] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [tagFilter, setTagFilter] = useState("");
 
@@ -193,18 +206,18 @@ function App() {
     setPageError("");
 
     try {
-      const response = await api.post("/tasks", {
+      let response = await api.post("/tasks", {
         title: cleanTitle,
         tags: taskTags.split(",").map((tag) => tag.trim()).filter(Boolean),
       });
-
-      setTasks((current) => [
-        response.data,
-        ...current,
-      ]);
-
+      let createdTask = response.data;
+      if (taskFiles.length) {
+        createdTask = await uploadTaskFiles(createdTask._id, taskFiles);
+      }
+      setTasks((current) => [createdTask, ...current]);
       setTitle("");
       setTaskTags("");
+      setTaskFiles([]);
       setNotice("Tâche ajoutée.");
     } catch (error) {
       if (error.response?.status === 401) {
@@ -269,6 +282,7 @@ function App() {
     setEditingId(task._id);
     setEditingTitle(task.title);
     setEditingTags((task.tags || []).join(", "));
+    setEditingFiles([]);
   };
 
   // SAVE EDIT
@@ -288,16 +302,20 @@ function App() {
           completed: task.completed,
         }
       );
+      const updatedTask = editingFiles.length
+        ? await uploadTaskFiles(task._id, editingFiles)
+        : response.data;
 
       setTasks((current) =>
         current.map((item) =>
-          item._id === task._id ? response.data : item
+          item._id === task._id ? updatedTask : item
         )
       );
 
       setEditingId(null);
       setEditingTitle("");
       setEditingTags("");
+      setEditingFiles([]);
 
       setNotice("Tâche modifiée.");
     } catch (error) {
@@ -307,6 +325,45 @@ function App() {
         setPageError(getErrorMessage(error));
       }
     }
+  };
+
+  const downloadAttachment = async (task, attachment) => {
+    try {
+      const response = await api.get(
+        `/tasks/${task._id}/attachments/${attachment._id}/download`,
+        { responseType: "blob" }
+      );
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = attachment.originalName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+    }
+  };
+
+  const deleteAttachment = async (task, attachment) => {
+    try {
+      const response = await api.delete(
+        `/tasks/${task._id}/attachments/${attachment._id}`
+      );
+      setTasks((current) => current.map((item) =>
+        item._id === task._id ? response.data : item
+      ));
+      setNotice("Pièce jointe supprimée.");
+    } catch (error) {
+      setPageError(getErrorMessage(error));
+    }
+  };
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} o`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} Ko`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} Mo`;
   };
 
   // FILTER TASKS
@@ -731,6 +788,16 @@ function App() {
               aria-label="Tags de la tâche, séparés par des virgules"
             />
 
+            <label className="file-picker">
+              📎 Joindre
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                multiple
+                onChange={(event) => setTaskFiles(Array.from(event.target.files || []))}
+              />
+            </label>
+
             <button
               type="submit"
               className="primary-btn"
@@ -740,6 +807,10 @@ function App() {
               <span>→</span>
             </button>
           </form>
+
+          {taskFiles.length > 0 && (
+            <p className="selected-files">Fichiers sélectionnés : {taskFiles.map((file) => file.name).join(", ")}</p>
+          )}
 
           <div className="task-search-row">
             <input
@@ -847,6 +918,15 @@ function App() {
                         aria-label="Modifier les tags"
                       />
 
+                      <label className="edit-file-picker">
+                        Ajouter des fichiers
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                          multiple
+                          onChange={(event) => setEditingFiles(Array.from(event.target.files || []))}
+                        />
+                      </label>
                       <button className="save-edit" type="submit">
                         Enregistrer
                       </button>
@@ -873,6 +953,21 @@ function App() {
                           <div className="task-tags">
                             {task.tags.map((tag) => (
                               <span className="tag-chip" key={tag}>{tag}</span>
+                            ))}
+                          </div>
+                        )}
+                        {(task.attachments || []).length > 0 && (
+                          <div className="attachments-list">
+                            <span className="attachments-title">📎 Pièces jointes ({task.attachments.length})</span>
+                            {task.attachments.map((attachment) => (
+                              <div className="attachment-row" key={attachment._id}>
+                                <span className="attachment-name" title={attachment.originalName}>
+                                  {attachment.mimeType === "application/pdf" ? "📄" : "🖼️"} {attachment.originalName}
+                                  <small>{formatFileSize(attachment.size)}</small>
+                                </span>
+                                <button type="button" onClick={() => downloadAttachment(task, attachment)} title="Télécharger">↓</button>
+                                <button type="button" className="remove-action" onClick={() => deleteAttachment(task, attachment)} title="Supprimer la pièce jointe">×</button>
+                              </div>
                             ))}
                           </div>
                         )}

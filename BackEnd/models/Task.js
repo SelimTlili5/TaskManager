@@ -1,19 +1,45 @@
 const mongoose = require("mongoose");
 
+const attachmentSchema = new mongoose.Schema({
+  originalName: {
+    type: String,
+    required: true
+  },
+
+  filename: {
+    type: String,
+    required: true
+  },
+
+  path: {
+    type: String,
+    required: true
+  },
+
+  mimeType: {
+    type: String,
+    required: true
+  },
+
+  size: {
+    type: Number,
+    required: true
+  },
+
+  uploadedAt: {
+    type: Date,
+    default: Date.now
+  }
+});
+
 const taskSchema = new mongoose.Schema({
   title: {
     type: String,
-    required: true,
-    trim: true
+    required: true
   },
 
-  // Plusieurs tags pour une même tâche
-  tags: {
-    type: [{
-      type: String,
-      trim: true
-    }],
-    default: []
+  description: {
+    type: String
   },
 
   completed: {
@@ -25,8 +51,14 @@ const taskSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.ObjectId,
     ref: "User",
     required: true
-  }
+  },
 
-}, { timestamps: true });
+  attachments: {
+    type: [attachmentSchema],
+    default: []
+  }
+}, {
+  timestamps: true
+});
 
 module.exports = mongoose.model("Task", taskSchema);

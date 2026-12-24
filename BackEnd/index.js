@@ -1,34 +1,35 @@
 const express = require("express");
 const mongoose = require("mongoose");
 const cors = require("cors");
+const path = require("path");
 require("dotenv").config();
 
 const app = express();
 
 app.use(cors({
-  origin: 'http://localhost:5173',
-  credentials: true // Set to true if you are sending cookies/auth headers
+  origin: process.env.FRONTEND_URL || "http://localhost:5173"
 }));
+
 app.use(express.json());
 
-// Route d'accueil
+const authRoutes = require("./routes/authRoutes");
+const taskRoutes = require("./routes/taskRoutes");
+
+app.use("/api/auth", authRoutes);
+app.use("/api/tasks", taskRoutes);
+
 app.get("/", (req, res) => {
-  res.send("Task Manager API is running!");
+  res.send("TaskManager API is running");
 });
 
-// Routes
-app.use("/api/auth", require("./routes/authRoutes"));
-app.use("/api/tasks", require("./routes/taskRoutes"));
-
-// Connexion MongoDB
 mongoose.connect(process.env.MONGO_URI)
   .then(() => {
-    console.log("MongoDB connecté !");
+    console.log("MongoDB connected");
 
     app.listen(process.env.PORT || 3000, () => {
-      console.log("Serveur démarré sur le port " + (process.env.PORT));
+      console.log("Server running");
     });
   })
-  .catch((error) => {
-    console.log("Erreur MongoDB :", error.message);
+  .catch(error => {
+    console.error("MongoDB connection error:", error);
   });
